@@ -24,6 +24,8 @@ pico-cli app install app/build/outputs/apk/debug/app-debug.apk
 pico-cli app launch com.fogvale.orbitdesk
 ```
 
+`scripts/smoke-emulator.ps1` runs the install, launch and screenshot steps in one go on Windows. If `pico-cli emulator start` fails with "No installed version matches '6.3.0'", run `scripts/fix-emulator-version.ps1` first: the 6.3.1 Windows bundle ships a `source.properties` that says 6.3.0.
+
 ## Test steps
 
 1. Start the emulator and install the APK as above.
