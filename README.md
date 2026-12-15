@@ -6,7 +6,7 @@ A multi-window spatial workspace for PICO OS 6, built for the PICO Space Program
 
 - A launch window, Desk, that opens and closes tool windows around the user. Each tool is its own PICO window container that can be moved and resized independently.
 - Notes window, placed to the right of the desk: a text note shared with the rest of the app.
-- Focus timer window, placed to the left of the desk: a 25-minute countdown with start, pause and reset. The desk shows the remaining time while the timer window runs. Timer logic has unit tests (`./gradlew testDebugUnitTest`, also run in CI).
+- Focus timer window, placed to the left of the desk: a 25-minute countdown with start, pause and reset. The desk shows the remaining time while the timer window runs. Timer logic has unit tests (`./gradlew testDebugUnitTest`, also run before every push).
 
 **Planned:** more tool windows and hand and eye input.
 
@@ -19,7 +19,7 @@ pico-cli setup --agent-tool claude-code --region row --yes
 ./gradlew assembleDebug
 ```
 
-The APK is written to `app/build/outputs/apk/debug/`. CI builds it on every push (see Actions artifacts).
+The APK is written to `app/build/outputs/apk/debug/`. CI builds it by hand or on a release tag (see Actions artifacts). Unit tests run locally before every push through `.githooks/pre-push`; enable it once with `git config core.hooksPath .githooks`.
 
 ## Run in the emulator
 
