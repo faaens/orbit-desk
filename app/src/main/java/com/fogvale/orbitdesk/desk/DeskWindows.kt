@@ -1,0 +1,108 @@
+package com.fogvale.orbitdesk.desk
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.pico.spatial.ui.design.Button
+import com.pico.spatial.ui.design.ButtonDefaults
+import com.pico.spatial.ui.design.PicoTheme
+import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.design.TextField
+import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
+import kotlinx.coroutines.delay
+
+const val DESK_ID = "Desk"
+const val NOTES_ID = "Notes"
+const val TIMER_ID = "Timer"
+
+/** State shared by all windows: they live in one process, so a plain holder is enough. */
+object DeskState {
+    var note by mutableStateOf("")
+    var timer by mutableStateOf(FocusTimer())
+}
+
+/** The launch window: opens and closes the tool windows that orbit it. */
+@Composable
+fun DeskPage() {
+    val navigator = LocalSpatialNavigator.current
+    Column(
+        Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text("OrbitDesk", style = PicoTheme.typography.titleLarge)
+        Text(
+            "Open tools as separate windows around you. Move and resize each one on its own.",
+            style = PicoTheme.typography.bodyMedium,
+            color = PicoTheme.colorScheme.labelSecondary,
+        )
+        ToolRow("Notes", "A scratchpad beside the desk", NOTES_ID, navigator::openWindowContainer, navigator::closeWindowContainer)
+        ToolRow("Focus timer", "25-minute countdown", TIMER_ID, navigator::openWindowContainer, navigator::closeWindowContainer)
+        Text("Timer: " + DeskState.timer.label(), color = PicoTheme.colorScheme.labelSecondary)
+    }
+}
+
+@Composable
+private fun ToolRow(
+    title: String,
+    hint: String,
+    id: String,
+    open: (String, String?, android.os.Bundle?) -> Unit,
+    close: (String, String?) -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = PicoTheme.typography.titleMedium)
+            Text(hint, color = PicoTheme.colorScheme.labelSecondary)
+        }
+        Button(onClick = { open(id, null, null) }, size = ButtonDefaults.Small) { Text("Open") }
+        Button(onClick = { close(id, null) }, size = ButtonDefaults.Small) { Text("Close") }
+    }
+}
+
+@Composable
+fun NotesPage() {
+    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Notes", style = PicoTheme.typography.titleMedium)
+        TextField(
+            value = DeskState.note,
+            onValueChange = { DeskState.note = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("Type a note") },
+        )
+        Text("${DeskState.note.length} characters", color = PicoTheme.colorScheme.labelSecondary)
+    }
+}
+
+@Composable
+fun TimerPage() {
+    val timer = DeskState.timer
+    LaunchedEffect(timer.running) {
+        while (DeskState.timer.running) {
+            delay(1000)
+            DeskState.timer = DeskState.timer.tick()
+        }
+    }
+    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Focus timer", style = PicoTheme.typography.titleMedium)
+        Text(timer.label(), style = PicoTheme.typography.titleLarge)
+        if (timer.finished) Text("Done. Take a break.")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (timer.running) {
+                Button(onClick = { DeskState.timer = timer.pause() }) { Text("Pause") }
+            } else {
+                Button(onClick = { DeskState.timer = timer.start() }, enabled = !timer.finished) { Text("Start") }
+            }
+            Button(onClick = { DeskState.timer = timer.reset() }) { Text("Reset") }
+        }
+    }
+}
