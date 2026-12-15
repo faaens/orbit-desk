@@ -2,7 +2,13 @@
 
 A multi-window spatial workspace for PICO OS 6, built for the PICO Space Program with Claude Code and `@picoxr/pico-cli`. Kotlin, PICO Spatial SDK 6.3.4. Runs in the PICO OS 6 Emulator; no headset needed.
 
-**Status:** started from the pico-cli `planar` template. Not functional yet beyond the template window.
+**What works now**
+
+- A launch window, Desk, that opens and closes tool windows around the user. Each tool is its own PICO window container that can be moved and resized independently.
+- Notes window, placed to the right of the desk: a text note shared with the rest of the app.
+- Focus timer window, placed to the left of the desk: a 25-minute countdown with start, pause and reset. The desk shows the remaining time while the timer window runs. Timer logic has unit tests (`./gradlew testDebugUnitTest`, also run in CI).
+
+**Planned:** more tool windows and hand and eye input.
 
 ## Build
 
@@ -29,8 +35,10 @@ pico-cli app launch com.fogvale.orbitdesk
 ## Test steps
 
 1. Start the emulator and install the APK as above.
-2. Launch OrbitDesk from the app library.
-3. Expected now: the template home window opens in front of the user.
+2. Launch OrbitDesk from the app library. The Desk window opens.
+3. Press **Open** next to Notes: a Notes window opens to the right of the desk. Type a note.
+4. Press **Open** next to Focus timer: a timer window opens to the left. Press **Start**; the countdown runs and the desk shows the same time.
+5. Press **Close** next to either tool on the desk: that window closes.
 
 ## AI agents used
 
