@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -31,10 +33,25 @@ object DeskState {
     var timer by mutableStateOf(FocusTimer())
 }
 
+/** Wall-clock time that refreshes while the timer runs, so each open window redraws on its own. */
+@Composable
+private fun rememberClock(timer: FocusTimer): Long {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(timer) {
+        do {
+            now = System.currentTimeMillis()
+            delay(250)
+        } while (timer.running(now))
+        now = System.currentTimeMillis()
+    }
+    return now
+}
+
 /** The launch window: opens and closes the tool windows that orbit it. */
 @Composable
 fun DeskPage() {
     val navigator = LocalSpatialNavigator.current
+    val now = rememberClock(DeskState.timer)
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -47,7 +64,7 @@ fun DeskPage() {
         )
         ToolRow("Notes", "A scratchpad beside the desk", NOTES_ID, navigator::openWindowContainer, navigator::closeWindowContainer)
         ToolRow("Focus timer", "25-minute countdown", TIMER_ID, navigator::openWindowContainer, navigator::closeWindowContainer)
-        Text("Timer: " + DeskState.timer.label(), color = PicoTheme.colorScheme.labelSecondary)
+        Text("Timer: " + DeskState.timer.label(now),color = PicoTheme.colorScheme.labelSecondary)
     }
 }
 
@@ -86,21 +103,19 @@ fun NotesPage() {
 @Composable
 fun TimerPage() {
     val timer = DeskState.timer
-    LaunchedEffect(timer.running) {
-        while (DeskState.timer.running) {
-            delay(1000)
-            DeskState.timer = DeskState.timer.tick()
-        }
-    }
+    val now = rememberClock(timer)
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Focus timer", style = PicoTheme.typography.titleMedium)
-        Text(timer.label(), style = PicoTheme.typography.titleLarge)
-        if (timer.finished) Text("Done. Take a break.")
+        Text(timer.label(now), style = PicoTheme.typography.titleLarge)
+        if (timer.finished(now)) Text("Done. Take a break.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (timer.running) {
-                Button(onClick = { DeskState.timer = timer.pause() }) { Text("Pause") }
+            if (timer.running(now)) {
+                Button(onClick = { DeskState.timer = timer.pause(System.currentTimeMillis()) }) { Text("Pause") }
             } else {
-                Button(onClick = { DeskState.timer = timer.start() }, enabled = !timer.finished) { Text("Start") }
+                Button(
+                    onClick = { DeskState.timer = timer.start(System.currentTimeMillis()) },
+                    enabled = !timer.finished(now),
+                ) { Text("Start") }
             }
             Button(onClick = { DeskState.timer = timer.reset() }) { Text("Reset") }
         }

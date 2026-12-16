@@ -1,21 +1,31 @@
 package com.fogvale.orbitdesk.desk
 
-/** Pure countdown logic for the focus timer window; the UI ticks it once per second. */
+/**
+ * Pure countdown logic for the focus timer window.
+ *
+ * A running timer stores its end time, not a tick count, so it keeps counting while the
+ * Timer window is closed and does not drift when UI frames are late. Callers pass the clock.
+ */
 data class FocusTimer(
     val totalSeconds: Int = 25 * 60,
-    val remainingSeconds: Int = totalSeconds,
-    val running: Boolean = false,
+    val pausedSeconds: Int = totalSeconds,
+    val endsAtMillis: Long? = null,
 ) {
-    val finished: Boolean get() = remainingSeconds == 0
+    fun remainingSeconds(nowMillis: Long): Int =
+        endsAtMillis?.let { ((it - nowMillis + 999) / 1000).toInt().coerceIn(0, totalSeconds) } ?: pausedSeconds
 
-    fun start() = if (finished) this else copy(running = true)
-    fun pause() = copy(running = false)
-    fun reset() = copy(remainingSeconds = totalSeconds, running = false)
-    fun tick() = if (!running) this else {
-        val left = (remainingSeconds - 1).coerceAtLeast(0)
-        copy(remainingSeconds = left, running = left > 0)
-    }
+    fun finished(nowMillis: Long): Boolean = remainingSeconds(nowMillis) == 0
+    fun running(nowMillis: Long): Boolean = endsAtMillis != null && !finished(nowMillis)
+
+    fun start(nowMillis: Long) =
+        if (endsAtMillis != null || finished(nowMillis)) this else copy(endsAtMillis = nowMillis + pausedSeconds * 1000L)
+
+    fun pause(nowMillis: Long) = copy(pausedSeconds = remainingSeconds(nowMillis), endsAtMillis = null)
+    fun reset() = FocusTimer(totalSeconds)
 
     /** Remaining time as mm:ss. */
-    fun label(): String = "%02d:%02d".format(remainingSeconds / 60, remainingSeconds % 60)
+    fun label(nowMillis: Long): String {
+        val left = remainingSeconds(nowMillis)
+        return "%02d:%02d".format(left / 60, left % 60)
+    }
 }
