@@ -1,5 +1,7 @@
 package com.fogvale.orbitdesk.desk
 
+import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,8 +31,25 @@ const val TIMER_ID = "Timer"
 
 /** State shared by all windows: they live in one process, so a plain holder is enough. */
 object DeskState {
+    private const val NOTE_KEY = "note"
+    private var prefs: SharedPreferences? = null
+
     var note by mutableStateOf("")
+        private set
     var timer by mutableStateOf(FocusTimer())
+
+    /** Loads the saved note; call once from Application.onCreate before any window opens. */
+    fun restore(context: Context) {
+        val stored = context.getSharedPreferences("desk", Context.MODE_PRIVATE)
+        prefs = stored
+        note = stored.getString(NOTE_KEY, "") ?: ""
+    }
+
+    /** Updates the note and saves it, so it survives closing the window and restarting the app. */
+    fun updateNote(text: String) {
+        note = text
+        prefs?.edit()?.putString(NOTE_KEY, text)?.apply()
+    }
 }
 
 /** Wall-clock time that refreshes while the timer runs, so each open window redraws on its own. */
@@ -92,7 +111,7 @@ fun NotesPage() {
         Text("Notes", style = PicoTheme.typography.titleMedium)
         TextField(
             value = DeskState.note,
-            onValueChange = { DeskState.note = it },
+            onValueChange = DeskState::updateNote,
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text("Type a note") },
         )

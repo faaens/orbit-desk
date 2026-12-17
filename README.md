@@ -5,7 +5,7 @@ A multi-window spatial workspace for PICO OS 6, built for the PICO Space Program
 **What works now**
 
 - A launch window, Desk, that opens and closes tool windows around the user. Each tool is its own PICO window container that can be moved and resized independently.
-- Notes window, placed to the right of the desk: a text note shared with the rest of the app.
+- Notes window, placed to the right of the desk: a text note shared with the rest of the app and saved on the device, so it survives closing the window and restarting the app.
 - Focus timer window, placed to the left of the desk: a 25-minute countdown with start, pause and reset. The countdown follows the clock, so it keeps running and the desk keeps showing the remaining time after the timer window is closed. Timer logic has unit tests (`./gradlew testDebugUnitTest`, also run before every push).
 
 **Planned:** more tool windows and hand and eye input.
@@ -39,6 +39,7 @@ pico-cli app launch com.fogvale.orbitdesk
 3. Press **Open** next to Notes: a Notes window opens to the right of the desk. Type a note.
 4. Press **Open** next to Focus timer: a timer window opens to the left. Press **Start**; the countdown runs and the desk shows the same time. Press **Close** next to Focus timer: the desk time keeps counting down.
 5. Press **Close** next to either tool on the desk: that window closes.
+6. Close OrbitDesk and launch it again, then open Notes: the note typed in step 3 is still there.
 
 ## AI agents used
 
