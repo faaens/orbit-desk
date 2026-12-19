@@ -54,4 +54,19 @@ class FocusTimerTest {
         val started = FocusTimer(totalSeconds = 10).start(t0)
         assertEquals(started, started.start(t0 + 3_000))
     }
+
+    @Test fun encodedStateSurvivesARestart() {
+        val running = FocusTimer(totalSeconds = 10).start(t0)
+        assertEquals(running, FocusTimer.decode(running.encode()))
+        val paused = running.pause(t0 + 4_000)
+        assertEquals(paused, FocusTimer.decode(paused.encode()))
+        // A timer started before the restart has kept counting by the time it is read back.
+        assertEquals(3, FocusTimer.decode(running.encode()).remainingSeconds(t0 + 7_000))
+    }
+
+    @Test fun malformedSavedStateGivesAFreshTimer() {
+        for (raw in listOf(null, "", "garbage", "10,11,", "0,0,", "10,5,abc", "10,5")) {
+            assertEquals(raw, FocusTimer(), FocusTimer.decode(raw))
+        }
+    }
 }

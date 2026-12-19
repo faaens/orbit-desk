@@ -32,23 +32,32 @@ const val TIMER_ID = "Timer"
 /** State shared by all windows: they live in one process, so a plain holder is enough. */
 object DeskState {
     private const val NOTE_KEY = "note"
+    private const val TIMER_KEY = "timer"
     private var prefs: SharedPreferences? = null
 
     var note by mutableStateOf("")
         private set
     var timer by mutableStateOf(FocusTimer())
+        private set
 
-    /** Loads the saved note; call once from Application.onCreate before any window opens. */
+    /** Loads the saved note and timer; call once from Application.onCreate before any window opens. */
     fun restore(context: Context) {
         val stored = context.getSharedPreferences("desk", Context.MODE_PRIVATE)
         prefs = stored
         note = stored.getString(NOTE_KEY, "") ?: ""
+        timer = FocusTimer.decode(stored.getString(TIMER_KEY, null))
     }
 
     /** Updates the note and saves it, so it survives closing the window and restarting the app. */
     fun updateNote(text: String) {
         note = text
         prefs?.edit()?.putString(NOTE_KEY, text)?.apply()
+    }
+
+    /** Updates the timer and saves it; a running timer keeps its end time, so it counts on across restarts. */
+    fun updateTimer(next: FocusTimer) {
+        timer = next
+        prefs?.edit()?.putString(TIMER_KEY, next.encode())?.apply()
     }
 }
 
@@ -129,14 +138,14 @@ fun TimerPage() {
         if (timer.finished(now)) Text("Done. Take a break.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (timer.running(now)) {
-                Button(onClick = { DeskState.timer = timer.pause(System.currentTimeMillis()) }) { Text("Pause") }
+                Button(onClick = { DeskState.updateTimer(timer.pause(System.currentTimeMillis())) }) { Text("Pause") }
             } else {
                 Button(
-                    onClick = { DeskState.timer = timer.start(System.currentTimeMillis()) },
+                    onClick = { DeskState.updateTimer(timer.start(System.currentTimeMillis())) },
                     enabled = !timer.finished(now),
                 ) { Text("Start") }
             }
-            Button(onClick = { DeskState.timer = timer.reset() }) { Text("Reset") }
+            Button(onClick = { DeskState.updateTimer(timer.reset()) }) { Text("Reset") }
         }
     }
 }
